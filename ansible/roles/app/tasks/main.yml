@@ -1,0 +1,57 @@
+---
+- name: Ensure application parent directory exists
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ ansible_user | default('ubuntu') }}"
+    group: "{{ ansible_user | default('ubuntu') }}"
+    mode: "0755"
+
+- name: Clone or update MovieMind AI repository
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ app_dir }}"
+    version: "{{ repo_branch }}"
+    update: true
+    force: false
+  register: git_sync
+
+- name: Render backend/.env from encrypted Vault template
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/backend/.env"
+    owner: "{{ ansible_user | default('ubuntu') }}"
+    group: "{{ ansible_user | default('ubuntu') }}"
+    mode: "0600"
+  register: env_file
+
+- name: Ensure Docker Compose stack is built and running
+  ansible.builtin.command:
+    cmd: "docker compose up -d --remove-orphans{{ ' --build' if (git_sync.changed or env_file.changed) else '' }}"
+    chdir: "{{ app_dir }}"
+  register: compose_result
+  changed_when: >
+    'Started' in (compose_result.stderr ~ compose_result.stdout) or
+    'Created' in (compose_result.stderr ~ compose_result.stdout) or
+    'Recreated' in (compose_result.stderr ~ compose_result.stdout) or
+    'Built' in (compose_result.stderr ~ compose_result.stdout)
+
+- name: Wait for FastAPI backend /api/health endpoint to return healthy
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ backend_port }}/api/health"
+    method: GET
+    status_code: 200
+  register: api_health
+  until: api_health.status == 200
+  retries: 15
+  delay: 5
+
+- name: Verify frontend container responds on port {{ frontend_container_port }}
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ frontend_container_port }}/"
+    method: GET
+    status_code: 200
+  register: fe_health
+  until: fe_health.status == 200
+  retries: 10
+  delay: 3

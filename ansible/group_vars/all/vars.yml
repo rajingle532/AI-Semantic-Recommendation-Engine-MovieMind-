@@ -1,0 +1,22 @@
+---
+# Non-secret deployment defaults for MovieMind AI
+app_dir: /opt/moviemind-ai
+repo_url: "https://github.com/rajingle532/AI-Semantic-Recommendation-Engine-MovieMind-.git"
+repo_branch: main
+
+# Ports
+nginx_http_port: 80
+frontend_container_port: 5173
+backend_port: 8000
+mongodb_port: 27017
+nrpe_port: 5666
+
+# Monitoring Node IP (private or public IP of the Nagios EC2 instance allowed to query NRPE)
+monitoring_node_ip: "<MONITORING_NODE_IP>"
+
+# Public URL/IP of Application EC2 node used for CORS (defaults to ansible_host if unchanged)
+app_public_url: "http://{{ ansible_host }}"
+
+# Runtime mode
+app_environment: production
+disable_ml_models: "false"

@@ -1,0 +1,5 @@
+# Managed by Ansible - NRPE Local Check Commands for MovieMind AI App Node
+command[check_load]=/usr/lib/nagios/plugins/check_load -r -w 5.0,4.0,3.0 -c 10.0,6.0,4.0
+command[check_disk_root]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+command[check_mem]=/usr/lib/nagios/plugins/check_mem.sh 80 90
+command[check_total_procs]=/usr/lib/nagios/plugins/check_procs -w 250 -c 400

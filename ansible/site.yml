@@ -1,0 +1,11 @@
+---
+- name: Automated Deployment and Monitoring Setup for MovieMind AI
+  hosts: app_servers
+  become: true
+
+  roles:
+    - common
+    - docker
+    - app
+    - nginx
+    - nrpe_client
