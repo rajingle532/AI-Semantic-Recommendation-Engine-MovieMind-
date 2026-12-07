@@ -3,9 +3,16 @@
   ansible.builtin.apt:
     name:
       - nagios-nrpe-server
-      - nagios-plugins
-      - nagios-plugins-basic
+      - monitoring-plugins
+      - monitoring-plugins-basic
     state: present
+
+- name: Ensure nrpe_local.cfg is included in /etc/nagios/nrpe.cfg
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^#?include=/etc/nagios/nrpe_local\.cfg'
+    line: "include=/etc/nagios/nrpe_local.cfg"
+  notify: Restart NRPE service
 
 - name: Configure allowed_hosts in /etc/nagios/nrpe.cfg
   ansible.builtin.lineinfile:

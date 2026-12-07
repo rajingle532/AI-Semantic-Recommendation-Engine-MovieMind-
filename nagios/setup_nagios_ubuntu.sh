@@ -16,10 +16,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "[1/5] Installing Nagios4, monitoring plugins, NRPE plugin, and Apache2..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y nagios4 nagios-plugins nagios-nrpe-plugin apache2 apache2-utils
+apt-get install -y software-properties-common
+add-apt-repository -y universe || true
+apt-get update -y
+apt-get install -y nagios4 monitoring-plugins monitoring-plugins-basic nagios-nrpe-plugin apache2 apache2-utils
 
-echo "[2/5] Enabling Apache CGI and rewrite modules..."
-a2enmod cgi rewrite
+echo "[2/5] Enabling Apache CGI, rewrite, and Digest auth modules..."
+a2enmod cgi rewrite auth_digest
 
 echo "[3/5] Configuring nagiosadmin web credentials and remote UI access..."
 # Write RFC 2617 MD5 digest entry for realm "Nagios4"
@@ -28,10 +31,12 @@ chmod 640 /etc/nagios4/htdigest.users
 chown root:www-data /etc/nagios4/htdigest.users || true
 
 # Allow authenticated external browser access (needed on AWS EC2)
-if [ -f /etc/nagios4/apache2.conf ]; then
-  sed -i 's/Require ip .*/Require valid-user/' /etc/nagios4/apache2.conf || true
-  sed -i 's/Require local/Require valid-user/' /etc/nagios4/apache2.conf || true
-fi
+for conf in /etc/nagios4/apache2.conf /etc/apache2/conf-enabled/nagios4-cgi.conf; do
+  if [ -f "$conf" ]; then
+    sed -i 's/Require ip .*/Require valid-user/' "$conf" || true
+    sed -i 's/Require local/Require valid-user/' "$conf" || true
+  fi
+done
 
 # Ensure nagiosadmin has full permissions in cgi.cfg
 sed -i 's/^use_authentication=.*/use_authentication=1/' /etc/nagios4/cgi.cfg || true

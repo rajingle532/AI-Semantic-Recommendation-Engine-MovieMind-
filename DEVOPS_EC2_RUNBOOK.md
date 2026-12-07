@@ -8,10 +8,16 @@ This runbook walks through executing the **INT333 DevOps** automation and monito
 
 Launch **2 Ubuntu EC2 instances** in the same AWS region/VPC (recommended: `Ubuntu Server 24.04 LTS`):
 
-| Node Name | Suggested Instance Type | Role |
+| Node Name | Suggested Instance Type | Disk & Role |
 | :--- | :--- | :--- |
-| **`control-monitoring`** | `t3.micro` / `t2.micro` (1–2 GB RAM) | Runs **Ansible** + **Nagios4 Core** + **Apache Web UI** |
-| **`moviemind-app`** | `t3.small` / `t3.medium` (2–4 GB RAM recommended for Docker build & ML models) | Runs **Nginx** (`:80`), **Docker Compose** (`frontend :5173`, `backend :8000`, `mongodb :27017`), and **NRPE** (`:5666`) |
+| **`control-monitoring`** | `t3.micro` / `t2.micro` (1–2 GB RAM) | **15 GB EBS** — Runs **Ansible** + **Nagios4 Core** + **Apache Web UI** |
+| **`moviemind-app`** | `t3.small` (2 GB RAM) or Free-Tier `t2.micro`/`t3.micro` + 2 GB Swap | **25 GB EBS** — Runs **Nginx** (`:80`), **Docker Compose** (`frontend :5173`, `backend :8000`, `mongodb :27017`), and **NRPE** (`:5666`) |
+
+> **If using 1 GB RAM Free-Tier (`t2.micro`/`t3.micro`) for `moviemind-app`:** Add a 2 GB swap file on `moviemind-app` once via SSH before running Ansible so `npm run build` / `pip install` never runs out of memory:
+> ```bash
+> sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+> echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+> ```
 
 ### Security Group Ports (Inbound Rules)
 
