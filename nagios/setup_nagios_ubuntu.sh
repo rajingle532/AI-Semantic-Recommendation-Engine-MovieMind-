@@ -30,13 +30,37 @@ printf "nagiosadmin:Nagios4:%s\n" "$(printf "nagiosadmin:Nagios4:%s" "$NAGIOS_PA
 chmod 640 /etc/nagios4/htdigest.users
 chown root:www-data /etc/nagios4/htdigest.users || true
 
-# Allow authenticated external browser access (needed on AWS EC2)
-for conf in /etc/nagios4/apache2.conf /etc/apache2/conf-enabled/nagios4-cgi.conf; do
-  if [ -f "$conf" ]; then
-    sed -i 's/Require ip .*/Require valid-user/' "$conf" || true
-    sed -i 's/Require local/Require valid-user/' "$conf" || true
-  fi
-done
+# Allow authenticated external browser access (needed on AWS EC2, Ubuntu 24.04 compatible)
+cat << 'EOF' > /etc/nagios4/apache2.conf
+# apache configuration for nagios 4.x
+
+ScriptAlias /cgi-bin/nagios4 /usr/lib/cgi-bin/nagios4
+ScriptAlias /nagios4/cgi-bin /usr/lib/cgi-bin/nagios4
+
+# Where the stylesheets (config files) reside
+Alias /nagios4/stylesheets /etc/nagios4/stylesheets
+
+# Where the HTML pages live
+Alias /nagios4 /usr/share/nagios4/htdocs
+
+<DirectoryMatch (/usr/share/nagios4/htdocs|/usr/lib/cgi-bin/nagios4|/etc/nagios4/stylesheets)>
+    Options FollowSymLinks
+    DirectoryIndex index.php index.html
+    AllowOverride AuthConfig
+
+    AuthDigestDomain "/"
+    AuthDigestProvider file
+    AuthUserFile "/etc/nagios4/htdigest.users"
+    AuthName "Nagios4"
+    AuthType Digest
+    Require valid-user
+</DirectoryMatch>
+
+<Directory /usr/share/nagios4/htdocs>
+    Options +ExecCGI
+</Directory>
+EOF
+ln -sf /etc/nagios4/apache2.conf /etc/apache2/conf-enabled/nagios4-cgi.conf
 
 # Ensure nagiosadmin has full permissions in cgi.cfg
 sed -i 's/^use_authentication=.*/use_authentication=1/' /etc/nagios4/cgi.cfg || true
